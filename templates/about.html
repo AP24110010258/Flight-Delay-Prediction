@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% block title %}About — FlightDelay AI{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <h2 class="fw-bold text-center mb-4">About This Project</h2>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body p-4">
+                        <h4>✈️ Airline Flight Delay Prediction</h4>
+                        <p>
+                            This project uses <strong>Machine Learning</strong> to predict whether a
+                            domestic Indian airline flight will be delayed by more than 15 minutes.
+                            It was developed as a mini-project for the
+                            <strong>Industry Application of AI/ML</strong> course.
+                        </p>
+                        <p>
+                            The system trains and compares three classification models —
+                            <em>Logistic Regression</em>, <em>Random Forest</em>, and
+                            <em>XGBoost</em> — then selects the best performer for real-time
+                            predictions through a user-friendly web interface.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body p-4">
+                        <h4 class="fw-bold text-navy mb-3">👥 Team Members</h4>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <div class="p-3 rounded-3 bg-light border text-center h-100">
+                                    <div class="rounded-circle bg-primary-subtle text-primary mx-auto mb-2 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                                        <i class="bi bi-person-fill fs-4"></i>
+                                    </div>
+                                    <h6 class="fw-bold text-navy mb-1">Yaagnesh</h6>
+                                    <span class="badge bg-secondary-subtle text-dark font-monospace small">AP24110010258</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3 rounded-3 bg-light border text-center h-100">
+                                    <div class="rounded-circle bg-primary-subtle text-primary mx-auto mb-2 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                                        <i class="bi bi-person-fill fs-4"></i>
+                                    </div>
+                                    <h6 class="fw-bold text-navy mb-1">Sai Charan</h6>
+                                    <span class="badge bg-secondary-subtle text-dark font-monospace small">AP24110010065</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3 rounded-3 bg-light border text-center h-100">
+                                    <div class="rounded-circle bg-primary-subtle text-primary mx-auto mb-2 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                                        <i class="bi bi-person-fill fs-4"></i>
+                                    </div>
+                                    <h6 class="fw-bold text-navy mb-1">Yaswanth</h6>
+                                    <span class="badge bg-secondary-subtle text-dark font-monospace small">AP24110011372</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center justify-content-between p-2 px-3 bg-primary-subtle rounded-3 small text-primary mb-3">
+                            <span><i class="bi bi-building me-1"></i> SRM University AP</span>
+                            <span>B.Tech CSE (AI / ML)</span>
+                        </div>
+
+                        <hr class="my-3">
+                        <h6 class="fw-bold text-navy mb-2"><i class="bi bi-mortarboard-fill text-primary me-1"></i> Faculty Supervisors</h6>
+                        <ul class="list-unstyled mb-0 small text-muted">
+                            <li class="mb-1">🎓 <strong>Dr. Sibendu Samanta</strong> — Assistant Professor, Department of CSE, SRM University AP</li>
+                            <li>🎓 <strong>Dr. Anitha Rani I</strong> — Assistant Professor, Department of CSE, SRM University AP</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body p-4">
+                        <h4>🛠️ Technology Stack</h4>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="fw-semibold">Backend & ML</h6>
+                                <ul>
+                                    <li>Python 3.x</li>
+                                    <li>Flask (Web Framework)</li>
+                                    <li>scikit-learn (ML Models)</li>
+                                    <li>XGBoost (Gradient Boosting)</li>
+                                    <li>pandas &amp; NumPy</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="fw-semibold">Frontend & Visualization</h6>
+                                <ul>
+                                    <li>HTML5 / CSS3</li>
+                                    <li>Bootstrap 5</li>
+                                    <li>Matplotlib &amp; Seaborn</li>
+                                    <li>Jinja2 Templates</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm">
+                    <div class="card-body p-4">
+                        <h4>📂 Project Structure</h4>
+                        <pre class="bg-light p-3 rounded mb-0"><code>ml project/
+├── app.py                  # Flask web application
+├── generate_dataset.py     # Synthetic dataset generator
+├── train_model.py          # Model training pipeline
+├── run.py                  # Full pipeline runner
+├── requirements.txt        # Python dependencies
+├── data/
+│   └── airline_delay_dataset.csv
+├── models/
+│   ├── best_model.pkl
+│   ├── encoders.pkl
+│   └── metrics.json
+├── templates/
+│   ├── base.html
+│   ├── index.html
+│   ├── result.html
+│   ├── dashboard.html
+│   └── about.html
+└── static/
+    ├── css/style.css
+    └── images/
+        ├── confusion_matrix.png
+        ├── roc_curve.png
+        ├── feature_importance.png
+        ├── model_comparison.png
+        └── delay_distribution.png</code></pre>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

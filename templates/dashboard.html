@@ -1,0 +1,547 @@
+{% extends 'base.html' %}
+{% block title %}Model Analytics Dashboard — FlightDelay AI{% endblock %}
+
+{% block content %}
+<!-- Standard Header Banner -->
+<section class="bg-white border-bottom py-4">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="badge bg-primary px-3 py-1 rounded-pill">
+                        <i class="bi bi-check-circle-fill me-1"></i> Model Evaluated
+                    </span>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill">
+                        Best Model: {{ metrics.best_model if metrics else 'Random Forest' }}
+                    </span>
+                    <span class="badge bg-secondary-subtle text-secondary px-3 py-1 rounded-pill">
+                        15,000 Flight Records
+                    </span>
+                </div>
+                <h2 class="fw-bold text-navy mb-1">
+                    📊 Flight Delay Analytics Dashboard
+                </h2>
+                <p class="text-muted small mb-0">
+                    Standard machine learning evaluation metrics, dataset distribution, and operational delay patterns.
+                </p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a href="/" class="btn btn-outline-primary rounded-pill px-3">
+                    <i class="bi bi-compass me-1"></i> Flight Predictor
+                </a>
+                <button type="button" class="btn btn-dark rounded-pill px-3" onclick="window.print()">
+                    <i class="bi bi-printer me-1"></i> Print / Save PDF
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Dashboard Main Content -->
+<section class="py-4">
+    <div class="container">
+
+        <!-- 1. Top Key Performance Indicators (Simple, Standard, Accurate) -->
+        <div class="row g-3 mb-4">
+            {% set bm = metrics.best_model if metrics else 'Random Forest' %}
+
+            <!-- Card 1: Best Model -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="stat-card stat-accent-green">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <span class="text-muted small fw-semibold text-uppercase">Best Algorithm</span>
+                            <h3 class="fw-bold text-navy mt-1 mb-0">{{ bm }}</h3>
+                            <span class="badge bg-success-subtle text-success small mt-2">
+                                <i class="bi bi-award-fill me-1"></i> Highest Accuracy &amp; F1
+                            </span>
+                        </div>
+                        <div class="stat-icon bg-success-subtle text-success">
+                            <i class="bi bi-cpu-fill"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2: Classification Accuracy -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <span class="text-muted small fw-semibold text-uppercase">Test Accuracy</span>
+                            <h3 class="fw-bold text-navy mt-1 mb-0">
+                                {{ (metrics[bm].accuracy * 100)|round(1) if metrics and bm in metrics else '65.1' }}%
+                            </h3>
+                            <span class="badge bg-primary-subtle text-primary small mt-2">
+                                <i class="bi bi-check2-circle me-1"></i> On 3,000 Test Records
+                            </span>
+                        </div>
+                        <div class="stat-icon bg-primary-subtle text-primary">
+                            <i class="bi bi-bullseye"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Dataset Records -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="stat-card stat-accent-purple">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <span class="text-muted small fw-semibold text-uppercase">Dataset Size</span>
+                            <h3 class="fw-bold text-navy mt-1 mb-0">{{ dataset_summary.total_records }}</h3>
+                            <span class="badge bg-purple-subtle text-purple small mt-2" style="background:#f3e8ff; color:#7e22ce;">
+                                <i class="bi bi-database me-1"></i> 80% Train / 20% Test
+                            </span>
+                        </div>
+                        <div class="stat-icon" style="background:#f3e8ff; color:#7e22ce;">
+                            <i class="bi bi-database-fill"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 4: Delay Duration Error (Regression) -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="stat-card stat-accent-amber">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <span class="text-muted small fw-semibold text-uppercase">Delay Regressor Error</span>
+                            <h3 class="fw-bold text-navy mt-1 mb-0">
+                                ±{{ metrics.regression.mae if metrics and metrics.regression else '23.2' }} min
+                            </h3>
+                            <span class="badge bg-warning-subtle text-warning-emphasis small mt-2">
+                                <i class="bi bi-stopwatch me-1"></i> Mean Absolute Error
+                            </span>
+                        </div>
+                        <div class="stat-icon bg-warning-subtle text-warning">
+                            <i class="bi bi-clock-history"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Standard Charts Row 1: Model Comparison & Dataset Distribution -->
+        <div class="row g-4 mb-4">
+            
+            <!-- Model Performance Comparison (Clean Bar Chart) -->
+            <div class="col-lg-7">
+                <div class="card card-dashboard h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="fw-bold text-navy mb-0">
+                                <i class="bi bi-bar-chart-fill text-primary me-2"></i>Model Performance Comparison
+                            </h5>
+                            <small class="text-muted">Comparing Accuracy and F1-Score across evaluated models</small>
+                        </div>
+                        <span class="badge bg-light text-dark border">Standard Metrics</span>
+                    </div>
+                    <div class="card-body p-4">
+                        <div style="height: 280px;">
+                            <canvas id="modelBenchmarkChart"></canvas>
+                        </div>
+                        <div class="mt-3 pt-2 border-top small text-muted text-center">
+                            <i class="bi bi-check-circle text-success me-1"></i>
+                            <strong>Random Forest</strong> achieved the highest test accuracy (65.1%), closely followed by XGBoost (64.9%).
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dataset Flight Status Breakdown (Simple Donut Chart) -->
+            <div class="col-lg-5">
+                <div class="card card-dashboard h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="fw-bold text-navy mb-0">
+                                <i class="bi bi-pie-chart-fill text-primary me-2"></i>Dataset Delay Distribution
+                            </h5>
+                            <small class="text-muted">Class balance in 15,000 flight records</small>
+                        </div>
+                        <span class="badge bg-light text-dark border">Binary Target</span>
+                    </div>
+                    <div class="card-body p-4 d-flex flex-column justify-content-between">
+                        <div style="height: 220px;" class="position-relative">
+                            <canvas id="delayDistributionChart"></canvas>
+                        </div>
+                        <div class="mt-3 pt-2 border-top small text-muted text-center">
+                            <span><strong>On-Time:</strong> {{ dataset_summary.ontime_count }} ({{ dataset_summary.ontime_pct }}%)</span>
+                            <span class="mx-2">&bull;</span>
+                            <span><strong>Delayed:</strong> {{ dataset_summary.delayed_count }} ({{ dataset_summary.delayed_pct }}%)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 3. Standard Charts Row 2: Delay by Hour & Real Confusion Matrix -->
+        <div class="row g-4 mb-4">
+            
+            <!-- Hourly Delay Trend -->
+            <div class="col-lg-7">
+                <div class="card card-dashboard h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="fw-bold text-navy mb-0">
+                                <i class="bi bi-clock-history text-primary me-2"></i>Flight Delay Rate by Departure Hour (00:00 - 23:00)
+                            </h5>
+                            <small class="text-muted">Delay probability across different times of the day</small>
+                        </div>
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                            Peak: 17:00 - 21:00
+                        </span>
+                    </div>
+                    <div class="card-body p-4">
+                        <div style="height: 260px;">
+                            <canvas id="hourlyDelayChart"></canvas>
+                        </div>
+                        <div class="mt-3 pt-2 border-top small text-muted text-center">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Morning flights (06:00 - 09:00) have the lowest delays. Evening flights accumulate turnaround delays.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Confusion Matrix (Accurate 3,000 Test Records) -->
+            <div class="col-lg-5">
+                <div class="card card-dashboard h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="fw-bold text-navy mb-0">
+                                <i class="bi bi-grid-3x3-gap-fill text-primary me-2"></i>Confusion Matrix (Test Data)
+                            </h5>
+                            <small class="text-muted">Evaluation on 3,000 unseen test flight samples</small>
+                        </div>
+                        <span class="badge bg-success-subtle text-success">
+                            {{ confusion_breakdown.accuracy }}% Accuracy
+                        </span>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <div class="cm-cell cm-tn p-3 text-center rounded-3">
+                                    <span class="small fw-semibold text-uppercase d-block mb-1 text-muted">True Negative (TN)</span>
+                                    <h3 class="fw-bold mb-0 text-success">{{ confusion_breakdown.tn }}</h3>
+                                    <span class="small text-muted">Correct On-Time</span>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="cm-cell cm-fp p-3 text-center rounded-3">
+                                    <span class="small fw-semibold text-uppercase d-block mb-1 text-muted">False Positive (FP)</span>
+                                    <h3 class="fw-bold mb-0 text-warning-emphasis">{{ confusion_breakdown.fp }}</h3>
+                                    <span class="small text-muted">Predicted Delay, Was On-Time</span>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="cm-cell cm-fn p-3 text-center rounded-3">
+                                    <span class="small fw-semibold text-uppercase d-block mb-1 text-muted">False Negative (FN)</span>
+                                    <h3 class="fw-bold mb-0 text-danger">{{ confusion_breakdown.fn }}</h3>
+                                    <span class="small text-muted">Predicted On-Time, Was Delayed</span>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="cm-cell cm-tp p-3 text-center rounded-3">
+                                    <span class="small fw-semibold text-uppercase d-block mb-1 text-muted">True Positive (TP)</span>
+                                    <h3 class="fw-bold mb-0 text-primary">{{ confusion_breakdown.tp }}</h3>
+                                    <span class="small text-muted">Correct Delayed</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-light p-3 rounded-3 border small">
+                            <div class="d-flex justify-content-between py-1 border-bottom">
+                                <span class="text-muted">Total Test Samples:</span>
+                                <span class="fw-bold text-navy">{{ confusion_breakdown.total }} Flights</span>
+                            </div>
+                            <div class="d-flex justify-content-between py-1 border-bottom">
+                                <span class="text-muted">Correct Predictions (TN + TP):</span>
+                                <span class="fw-bold text-success">{{ confusion_breakdown.tn + confusion_breakdown.tp }} (65.1%)</span>
+                            </div>
+                            <div class="d-flex justify-content-between py-1">
+                                <span class="text-muted">Misclassified (FP + FN):</span>
+                                <span class="fw-bold text-danger">{{ confusion_breakdown.fp + confusion_breakdown.fn }} (34.9%)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 4. Tables Row: Airline Reliability & Route Delay Ranking -->
+        <div class="row g-4 mb-4">
+            
+            <!-- Airline On-Time Performance -->
+            <div class="col-lg-6">
+                <div class="card card-dashboard h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="fw-bold text-navy mb-0">
+                                <i class="bi bi-airplane-fill text-primary me-2"></i>Airline On-Time Performance
+                            </h5>
+                            <small class="text-muted">Historical on-time punctuality in dataset</small>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-modern align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Airline</th>
+                                    <th>On-Time %</th>
+                                    <th>Delayed %</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for a in airline_reliability %}
+                                <tr>
+                                    <td class="fw-semibold text-navy">{{ a.airline }}</td>
+                                    <td class="fw-bold text-success">{{ a.on_time }}%</td>
+                                    <td class="text-muted">{{ a.delayed }}%</td>
+                                    <td>
+                                        <span class="badge {% if a.rating == 'High' %}bg-success-subtle text-success border border-success-subtle{% elif a.rating == 'Good' %}bg-primary-subtle text-primary border border-primary-subtle{% elif a.rating == 'Moderate' %}bg-warning-subtle text-warning-emphasis border border-warning-subtle{% else %}bg-secondary-subtle text-secondary border border-secondary-subtle{% endif %} rounded-pill px-2">
+                                            {{ a.rating }} Punctuality
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Route Congestion Index -->
+            <div class="col-lg-6">
+                <div class="card card-dashboard h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="fw-bold text-navy mb-0">
+                                <i class="bi bi-geo-alt-fill text-primary me-2"></i>Major Route Delay Probability
+                            </h5>
+                            <small class="text-muted">High-density Indian domestic flight corridors</small>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-modern align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Route</th>
+                                    <th>Distance</th>
+                                    <th>Delay Rate</th>
+                                    <th>Traffic Level</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in top_routes_risk %}
+                                <tr>
+                                    <td class="fw-bold text-navy">
+                                        {{ r.route }}
+                                        <small class="text-muted d-block fw-normal">{{ r.origin }} to {{ r.dest }}</small>
+                                    </td>
+                                    <td>{{ r.dist }} km</td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="fw-bold small {% if r.risk >= 50 %}text-danger{% elif r.risk >= 40 %}text-warning-emphasis{% else %}text-success{% endif %}">
+                                                {{ r.risk }}%
+                                            </span>
+                                            <div class="progress flex-grow-1" style="height: 6px; width: 70px;">
+                                                <div class="progress-bar {% if r.risk >= 50 %}bg-danger{% elif r.risk >= 40 %}bg-warning{% else %}bg-success{% endif %}"
+                                                     style="width: {{ r.risk }}%"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge {% if r.status == 'High Traffic' %}bg-danger-subtle text-danger border border-danger-subtle{% elif r.status == 'Moderate' %}bg-warning-subtle text-warning-emphasis border border-warning-subtle{% else %}bg-success-subtle text-success border border-success-subtle{% endif %}">
+                                            {{ r.status }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 5. Generated Visual Evaluation Plots (Matplotlib Artifacts) -->
+        <div class="card card-dashboard mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="fw-bold text-navy mb-0">
+                        <i class="bi bi-images text-primary me-2"></i>Model Training Visualizations
+                    </h5>
+                    <small class="text-muted">Standard evaluation plots generated by the training pipeline</small>
+                </div>
+                <span class="badge bg-secondary-subtle text-secondary">{{ images|length }} Plots Available</span>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-4">
+                    {% for img in images %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card h-100 border shadow-none bg-light overflow-hidden">
+                            <div class="card-body p-2 text-center bg-white">
+                                <a href="{{ url_for('static', filename='images/' + img) }}" target="_blank" title="Click to view full image">
+                                    <img src="{{ url_for('static', filename='images/' + img) }}"
+                                         class="img-fluid rounded" alt="{{ img }}"
+                                         style="max-height: 220px; object-fit: contain; cursor: zoom-in;">
+                                </a>
+                            </div>
+                            <div class="card-footer bg-light p-2 text-center border-top">
+                                <span class="fw-semibold text-navy small d-block">
+                                    {{ img.replace('_', ' ').replace('.png', '').title() }}
+                                </span>
+                                <small class="text-muted fs-xs">Click to open full resolution</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // ── Metrics Data from Python ─────────────────────────────────────────────
+    const metricsData = {{ metrics_json|safe }};
+    const hourlyLabels = {{ hourly_labels|safe }};
+    const hourlyDelays = {{ hourly_delays|safe }};
+
+    // ── 1. Model Comparison Bar Chart (Simple Accuracy & F1-Score) ───────────
+    const benchmarkCtx = document.getElementById('modelBenchmarkChart').getContext('2d');
+    const models = ['Logistic Regression', 'Random Forest', 'XGBoost'];
+    const accData = models.map(m => metricsData[m] ? (metricsData[m].accuracy * 100).toFixed(1) : 0);
+    const f1Data = models.map(m => metricsData[m] ? (metricsData[m].f1 * 100).toFixed(1) : 0);
+
+    new Chart(benchmarkCtx, {
+        type: 'bar',
+        data: {
+            labels: models,
+            datasets: [
+                {
+                    label: 'Accuracy (%)',
+                    data: accData,
+                    backgroundColor: '#2563eb',
+                    borderRadius: 6
+                },
+                {
+                    label: 'F1-Score (%)',
+                    data: f1Data,
+                    backgroundColor: '#10b981',
+                    borderRadius: 6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { boxWidth: 14, font: { family: 'Poppins', size: 12 } }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(ctx) { return `${ctx.dataset.label}: ${ctx.raw}%`; }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    min: 50,
+                    max: 85,
+                    ticks: { callback: v => v + '%' },
+                    grid: { color: '#f1f5f9' }
+                },
+                x: {
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+
+    // ── 2. Dataset Delay Distribution (Simple Pie/Donut) ─────────────────────
+    const distCtx = document.getElementById('delayDistributionChart').getContext('2d');
+    new Chart(distCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['On-Time (≤15m)', 'Delayed (>15m)'],
+            datasets: [{
+                data: [{{ dataset_summary.ontime_pct }}, {{ dataset_summary.delayed_pct }}],
+                backgroundColor: ['#10b981', '#ef4444'],
+                borderWidth: 2,
+                borderColor: '#ffffff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '65%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { boxWidth: 12, font: { family: 'Poppins', size: 11 } }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(ctx) { return ` ${ctx.label}: ${ctx.raw}%`; }
+                    }
+                }
+            }
+        }
+    });
+
+    // ── 3. Delay by Hour Trend (Line Chart) ──────────────────────────────────
+    const hourlyCtx = document.getElementById('hourlyDelayChart').getContext('2d');
+    new Chart(hourlyCtx, {
+        type: 'line',
+        data: {
+            labels: hourlyLabels,
+            datasets: [{
+                label: 'Delay Rate (%)',
+                data: hourlyDelays,
+                borderColor: '#dc2626',
+                backgroundColor: 'rgba(220, 38, 38, 0.1)',
+                fill: true,
+                tension: 0.35,
+                pointRadius: 2.5,
+                pointHoverRadius: 5,
+                pointBackgroundColor: '#dc2626',
+                borderWidth: 2.5
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(ctx) { return `Delay Rate: ${ctx.raw}%`; }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    min: 0,
+                    max: 85,
+                    ticks: { callback: v => v + '%' },
+                    grid: { color: '#f1f5f9' }
+                },
+                x: {
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

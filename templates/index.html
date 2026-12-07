@@ -1,0 +1,637 @@
+{% extends 'base.html' %}
+{% block title %}FlightDelay AI — Airline Flight Delay & Duration Predictor{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section text-white">
+    <div class="container text-center position-relative">
+        <span class="badge bg-white text-navy px-3 py-2 rounded-pill mb-3 fw-semibold shadow-sm">
+            <i class="bi bi-airplane-engines me-1 text-primary"></i> Machine Learning Aviation Forecasting
+        </span>
+        <h1 class="display-5 fw-bold mb-2">Airline Flight Delay Prediction</h1>
+        <p class="lead text-white-50 mx-auto mb-0" style="max-width: 760px;">
+            Forecast domestic flight delay likelihood and exact delay duration across India using ensemble machine learning models trained on seasonal climatology, hub congestion, and fleet turnaround dynamics.
+        </p>
+    </div>
+</section>
+
+<!-- Main Interactive Section: Form & Live Map -->
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4 align-items-stretch">
+            
+            <!-- Left Column: Flight Selection Form -->
+            <div class="col-lg-5">
+                <div class="card form-card h-100 shadow-sm">
+                    <div class="card-body p-4 p-xl-4 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+                                <h4 class="fw-bold mb-0 text-navy">
+                                    <i class="bi bi-ticket-detailed me-2 text-primary"></i>Flight Parameters
+                                </h4>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 small">
+                                    Live Input
+                                </span>
+                            </div>
+
+                            <form action="/predict" method="POST" id="predictForm" novalidate>
+                                <div class="row g-3">
+                                    
+                                    <!-- Airline -->
+                                    <div class="col-12">
+                                        <label class="form-label fw-semibold small text-muted mb-1">Operating Airline</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-light text-muted"><i class="bi bi-building"></i></span>
+                                            <select name="airline" id="airline" class="form-select" required>
+                                                <option value="">Select Airline Carrier</option>
+                                                {% for a in airlines %}
+                                                <option value="{{ a }}">{{ a }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="invalid-feedback d-block" id="err-airline"></div>
+                                    </div>
+
+                                    <!-- Origin Airport -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold small text-muted mb-1">
+                                            <span class="text-success fw-bold">🛫 Origin</span> (Boarding)
+                                        </label>
+                                        <select name="origin" id="origin" class="form-select" required>
+                                            <option value="">Select Origin</option>
+                                            {% for code in airports %}
+                                            <option value="{{ code }}">{{ airport_names[code] }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <div class="invalid-feedback d-block" id="err-origin"></div>
+                                    </div>
+
+                                    <!-- Destination Airport -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold small text-muted mb-1">
+                                            <span class="text-danger fw-bold">🛬 Destination</span>
+                                        </label>
+                                        <select name="destination" id="destination" class="form-select" required>
+                                            <option value="">Select Destination</option>
+                                            {% for code in airports %}
+                                            <option value="{{ code }}">{{ airport_names[code] }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <div class="invalid-feedback d-block" id="err-destination"></div>
+                                    </div>
+
+                                    <!-- Month -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold small text-muted mb-1">Travel Month</label>
+                                        <select name="month" id="month" class="form-select" required>
+                                            <option value="">Select Month</option>
+                                            {% set month_names = ['January','February','March','April','May','June',
+                                                                  'July','August','September','October','November','December'] %}
+                                            {% for i in range(1, 13) %}
+                                            <option value="{{ i }}">{{ month_names[i-1] }}{% if i in [7,8,9] %} 🌧️ Monsoon{% elif i in [11,12,1] %} 🌫️ Winter Fog{% elif i in [5,6] %} 🏖️ Peak{% endif %}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <div class="invalid-feedback d-block" id="err-month"></div>
+                                    </div>
+
+                                    <!-- Day of Week -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold small text-muted mb-1">Day of Week</label>
+                                        <select name="day_of_week" id="day_of_week" class="form-select" required>
+                                            <option value="">Select Day</option>
+                                            {% for k, v in day_names.items() %}
+                                            <option value="{{ k }}">{{ v }}{% if k >= 6 %} (Weekend){% endif %}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <div class="invalid-feedback d-block" id="err-day_of_week"></div>
+                                    </div>
+
+                                    <!-- Departure Hour -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold small text-muted mb-1">Scheduled Departure</label>
+                                        <select name="dep_hour" id="dep_hour" class="form-select" required>
+                                            <option value="">Select Time Slot</option>
+                                            {% for h in range(24) %}
+                                            <option value="{{ h }}">
+                                                {{ '%02d:00'|format(h) }}{% if 17 <= h <= 21 %} ⚠️ Evening Peak{% elif 6 <= h <= 9 %} 🌅 Morning{% elif 0 <= h <= 5 %} 🌙 Night{% endif %}
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                        <div class="invalid-feedback d-block" id="err-dep_hour"></div>
+                                    </div>
+
+                                    <!-- Distance (km) -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold small text-muted mb-1">Air Distance (km)</label>
+                                        <input type="number" name="distance" id="distance"
+                                               class="form-control" placeholder="Auto-calculated"
+                                               min="50" max="5000" required>
+                                        <div class="invalid-feedback d-block" id="err-distance"></div>
+                                    </div>
+
+                                    <div class="col-12 mt-2">
+                                        <div class="p-2 bg-light rounded-3 d-flex align-items-center justify-content-between small text-muted border">
+                                            <span><i class="bi bi-info-circle text-primary me-1"></i> Tip: Click any airport pin on the India map to set it.</span>
+                                            <span class="badge bg-secondary-subtle text-secondary" id="flightDurationEst">-- hrs</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-12 mt-4">
+                                        <button type="submit" class="btn btn-predict w-100 py-3" id="submitBtn">
+                                            <span id="btnText"><i class="bi bi-cpu me-2"></i>Predict Delay Probability &amp; Duration</span>
+                                            <span id="btnSpinner" style="display: none;">
+                                                <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                                Evaluating Flight Vectors &amp; Schedules...
+                                            </span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Real Geographical Map of India with All Airport Points -->
+            <div class="col-lg-7">
+                <div class="card form-card h-100 shadow-sm overflow-hidden">
+                    <div class="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            <span class="bg-primary text-white p-2 rounded-3 me-2 d-flex align-items-center justify-content-center" style="width:34px; height:34px;">
+                                <i class="bi bi-map-fill"></i>
+                            </span>
+                            <div>
+                                <h5 class="fw-bold mb-0 text-navy">India Air Network Map</h5>
+                                <small class="text-muted">Interactive map showing all 10 major hubs and active air corridor</small>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="resetMapBtn" title="Reset Map View">
+                            <i class="bi bi-arrow-counterclockwise"></i> Reset View
+                        </button>
+                    </div>
+
+                    <div class="position-relative" style="height: 520px; min-height: 480px; width: 100%;">
+                        <!-- Map Container -->
+                        <div id="flightRouteMap" style="height: 520px; width: 100%; border-radius: 0;"></div>
+
+                        <!-- Map Legend Overlay -->
+                        <div class="position-absolute bottom-0 start-0 m-3 p-2 bg-white bg-opacity-95 rounded-3 shadow-sm border small" style="z-index: 1000; max-width: 280px;">
+                            <div class="fw-bold text-navy mb-1"><i class="bi bi-pin-map-fill text-primary me-1"></i>Map Legend</div>
+                            <div class="d-flex align-items-center mb-1">
+                                <span class="d-inline-block rounded-circle bg-success me-2" style="width:12px; height:12px; border:2px solid #fff; box-shadow:0 0 4px rgba(0,0,0,0.4)"></span>
+                                <span>Origin Hub (Boarding)</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-1">
+                                <span class="d-inline-block rounded-circle bg-danger me-2" style="width:12px; height:12px; border:2px solid #fff; box-shadow:0 0 4px rgba(0,0,0,0.4)"></span>
+                                <span>Destination Hub (Arrival)</span>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <span class="d-inline-block rounded-circle bg-primary me-2" style="width:10px; height:10px; border:2px solid #fff;"></span>
+                                <span>Other Major Indian Hubs (Clickable)</span>
+                            </div>
+                        </div>
+
+                        <!-- Live Flight Route Floating Pill -->
+                        <div id="routeStatusPill" class="position-absolute top-0 end-0 m-3 p-2 px-3 bg-navy text-white rounded-pill shadow small" style="z-index: 1000; display: none;">
+                            <i class="bi bi-airplane me-1"></i> <span id="routeStatusText">Route Active</span>
+                        </div>
+                    </div>
+
+                    <div class="card-footer bg-light p-3">
+                        <div class="row text-center g-2 small">
+                            <div class="col-4">
+                                <span class="text-muted d-block">Origin Hub</span>
+                                <span class="fw-bold text-success" id="infoOrigin">Not selected</span>
+                            </div>
+                            <div class="col-4 border-start border-end">
+                                <span class="text-muted d-block">Destination Hub</span>
+                                <span class="fw-bold text-danger" id="infoDest">Not selected</span>
+                            </div>
+                            <div class="col-4">
+                                <span class="text-muted d-block">Estimated Flight Time</span>
+                                <span class="fw-bold text-primary" id="infoTime">--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Minimal Aviation Prediction Loading Overlay -->
+<div id="loadingOverlay" class="loading-overlay">
+    <div class="minimal-loading-card">
+        <div class="minimal-plane-spinner">
+            <span class="minimal-spinner-circle"></span>
+            <span class="minimal-plane-icon">✈️</span>
+        </div>
+        <h6 class="fw-bold text-white mb-1" id="loadingFlightRoute">Predicting Flight Delay...</h6>
+        <p class="text-white-50 small mb-0" id="loadingStatusText" style="font-size: 0.82rem;">
+            Analyzing flight schedule &amp; corridor risk
+        </p>
+        <div class="minimal-progress">
+            <div class="minimal-progress-bar" id="loadingProgressBar"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Leaflet Map Initialization and Route Script -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const airportCoords = {{ airport_coords | safe }};
+    const distanceMap = {{ distance_map | safe }};
+
+    // ── Check if Leaflet is loaded ───────────────────────────────────────────
+    if (typeof L === 'undefined') {
+        console.error('Leaflet library not loaded');
+        return;
+    }
+
+    // ── Initialize Real Geographical Leaflet Map ─────────────────────────────
+    const map = L.map('flightRouteMap', {
+        center: [21.8, 79.5], // Centered on India
+        zoom: 5,
+        minZoom: 4,
+        maxZoom: 10
+    });
+
+    // Add Tile Layer with reliable fallbacks
+    const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 18
+    }).addTo(map);
+
+    // Invalidate size to ensure container renders properly without blank boxes
+    setTimeout(() => { map.invalidateSize(); }, 250);
+    setTimeout(() => { map.invalidateSize(); }, 700);
+
+    let routeLayerGroup = L.layerGroup().addTo(map);
+    const markerRegistry = {};
+
+    // ── Render All 10 Major Indian Airport Hubs as Pins ──────────────────────
+    Object.keys(airportCoords).forEach(code => {
+        const apt = airportCoords[code];
+        
+        const pinIcon = L.divIcon({
+            className: 'custom-leaflet-pin',
+            html: `
+                <div class="airport-pin pin-default" id="pin-${code}" title="${apt.name} (${code})">
+                    <span class="pin-code">${code}</span>
+                </div>
+            `,
+            iconSize: [36, 36],
+            iconAnchor: [18, 18],
+            popupAnchor: [0, -18]
+        });
+
+        const marker = L.marker([apt.lat, apt.lng], { icon: pinIcon }).addTo(map);
+
+        marker.bindPopup(`
+            <div style="font-family: inherit; font-size: 13px;">
+                <div class="fw-bold text-primary mb-1">${apt.name}</div>
+                <div class="text-muted small mb-2"><i class="bi bi-geo-alt"></i> ${apt.city}, ${apt.state} (${code})</div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-outline-success py-0 px-2" onclick="setOriginFromMap('${code}')">Set Origin</button>
+                    <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick="setDestFromMap('${code}')">Set Destination</button>
+                </div>
+            </div>
+        `);
+
+        markerRegistry[code] = marker;
+    });
+
+    // ── Form Elements ────────────────────────────────────────────────────────
+    const originSel = document.getElementById('origin');
+    const destSel = document.getElementById('destination');
+    const distInput = document.getElementById('distance');
+    const flightDurationEst = document.getElementById('flightDurationEst');
+    const form = document.getElementById('predictForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const btnText = document.getElementById('btnText');
+    const btnSpinner = document.getElementById('btnSpinner');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+
+    const infoOrigin = document.getElementById('infoOrigin');
+    const infoDest = document.getElementById('infoDest');
+    const infoTime = document.getElementById('infoTime');
+    const routeStatusPill = document.getElementById('routeStatusPill');
+    const routeStatusText = document.getElementById('routeStatusText');
+
+    // ── Functions to Set Airport from Map Click ──────────────────────────────
+    window.setOriginFromMap = function(code) {
+        originSel.value = code;
+        map.closePopup();
+        updateFlightRoute();
+        validateField('origin');
+        if (destSel.value) {
+            validateField('destination');
+        } else {
+            destSel.classList.remove('is-invalid');
+            const errDst = document.getElementById('err-destination');
+            if (errDst) errDst.textContent = '';
+        }
+    };
+
+    window.setDestFromMap = function(code) {
+        destSel.value = code;
+        map.closePopup();
+        updateFlightRoute();
+        validateField('destination');
+    };
+
+    // ── Generate Smooth Geodesic Bézier Curved Flight Arc ────────────────────
+    function createFlightArc(p1, p2, numPoints = 60) {
+        const lat1 = p1[0], lng1 = p1[1];
+        const lat2 = p2[0], lng2 = p2[1];
+
+        const dLat = lat2 - lat1;
+        const dLng = lng2 - lng1;
+        const dist = Math.sqrt(dLat * dLat + dLng * dLng);
+
+        // Center midpoint
+        const midLat = (lat1 + lat2) / 2;
+        const midLng = (lng1 + lng2) / 2;
+
+        // Normal perpendicular vector to create natural arc
+        let nLat = -dLng;
+        let nLng = dLat;
+        const nLen = Math.sqrt(nLat * nLat + nLng * nLng) || 1;
+        nLat /= nLen;
+        nLng /= nLen;
+
+        // Graceful curvature proportional to distance
+        const curveAmount = Math.max(1.8, dist * 0.22);
+
+        // Calculate both potential control points
+        const testLat1 = midLat + nLat * curveAmount;
+        const testLng1 = midLng + nLng * curveAmount;
+        const testLat2 = midLat - nLat * curveAmount;
+        const testLng2 = midLng - nLng * curveAmount;
+
+        // Pick outward curvature across India
+        let ctrlLat = testLat1;
+        let ctrlLng = testLng1;
+        if (Math.abs(dLat) > Math.abs(dLng)) {
+            // Predominantly North-South (like DEL-MAA, DEL-BLR): curve towards the East (larger longitude)
+            if (testLng2 > testLng1) {
+                ctrlLat = testLat2;
+                ctrlLng = testLng2;
+            }
+        } else {
+            // Predominantly East-West (like BOM-CCU): curve slightly to the North
+            if (testLat2 > testLat1) {
+                ctrlLat = testLat2;
+                ctrlLng = testLng2;
+            }
+        }
+
+        // Generate 60 interpolated points using Quadratic Bézier formula
+        const curvePoints = [];
+        for (let i = 0; i <= numPoints; i++) {
+            const t = i / numPoints;
+            const u = 1 - t;
+            const lat = u * u * lat1 + 2 * u * t * ctrlLat + t * t * lat2;
+            const lng = u * u * lng1 + 2 * u * t * ctrlLng + t * t * lng2;
+            curvePoints.push([lat, lng]);
+        }
+
+        // Airplane midpoint and heading orientation
+        const midIdx = Math.floor(numPoints / 2);
+        const prevPt = curvePoints[midIdx - 2];
+        const nextPt = curvePoints[midIdx + 2];
+        // Screen orientation angle (Cartesian degrees)
+        const rad = Math.atan2(nextPt[1] - prevPt[1], nextPt[0] - prevPt[0]);
+        const angleDeg = (rad * 180 / Math.PI);
+
+        return {
+            curvePoints: curvePoints,
+            planePosition: curvePoints[midIdx],
+            bearing: angleDeg
+        };
+    }
+
+    // ── Update Route on Map and Dynamic Distance Calculation ─────────────────
+    function updateFlightRoute() {
+        routeLayerGroup.clearLayers();
+
+        const orgCode = originSel.value;
+        const dstCode = destSel.value;
+
+        // Reset all pin styles
+        Object.keys(airportCoords).forEach(c => {
+            const pin = document.getElementById('pin-' + c);
+            if (pin) pin.className = 'airport-pin pin-default';
+        });
+
+        infoOrigin.textContent = orgCode ? airportCoords[orgCode].city + ' (' + orgCode + ')' : 'Not selected';
+        infoDest.textContent = dstCode ? airportCoords[dstCode].city + ' (' + dstCode + ')' : 'Not selected';
+
+        if (orgCode && airportCoords[orgCode]) {
+            const orgPin = document.getElementById('pin-' + orgCode);
+            if (orgPin) orgPin.className = 'airport-pin pin-origin';
+        }
+
+        if (dstCode && airportCoords[dstCode]) {
+            const dstPin = document.getElementById('pin-' + dstCode);
+            if (dstPin) dstPin.className = 'airport-pin pin-dest';
+        }
+
+        if (orgCode && dstCode && orgCode !== dstCode && airportCoords[orgCode] && airportCoords[dstCode]) {
+            const p1 = [airportCoords[orgCode].lat, airportCoords[orgCode].lng];
+            const p2 = [airportCoords[dstCode].lat, airportCoords[dstCode].lng];
+
+            let dist = distanceMap[orgCode + '-' + dstCode] || distanceMap[dstCode + '-' + orgCode] || 1000;
+            distInput.value = dist;
+            validateField('distance');
+
+            // Flight duration (~800 km/h cruising speed + 1 hr overhead taxi & climb)
+            const durationH = (dist / 800) + 1.0;
+            const h = Math.floor(durationH);
+            const m = Math.round((durationH - h) * 60);
+            const durationStr = `${h}h ${m}m`;
+            flightDurationEst.textContent = durationStr;
+            infoTime.textContent = durationStr;
+
+            // Generate Smooth Geodesic Flight Arc (60 Points)
+            const arcData = createFlightArc(p1, p2, 60);
+            const curvePoints = arcData.curvePoints;
+
+            // Outer soft glow line
+            L.polyline(curvePoints, {
+                color: '#3b82f6',
+                weight: 7,
+                opacity: 0.35,
+                lineCap: 'round',
+                smoothFactor: 1
+            }).addTo(routeLayerGroup);
+
+            // Inner dashed curved flight corridor
+            L.polyline(curvePoints, {
+                color: '#1d4ed8',
+                weight: 3.5,
+                opacity: 0.95,
+                dashArray: '8, 8',
+                lineCap: 'round',
+                smoothFactor: 1
+            }).addTo(routeLayerGroup);
+
+            // Plane Icon along the Curve
+            const planeIcon = L.divIcon({
+                className: 'plane-arc-marker',
+                html: `
+                    <div style="transform: rotate(${arcData.bearing}deg); width:28px; height:28px; display:flex; align-items:center; justify-content:center;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" style="filter: drop-shadow(0 2px 5px rgba(0,0,0,0.45));">
+                            <path fill="#1d4ed8" stroke="#ffffff" stroke-width="1.2" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" transform="rotate(90 12 12)"/>
+                        </svg>
+                    </div>
+                `,
+                iconSize: [28, 28],
+                iconAnchor: [14, 14]
+            });
+            L.marker(arcData.planePosition, { icon: planeIcon, interactive: false }).addTo(routeLayerGroup);
+
+            // Fit map smoothly to curve bounds
+            const bounds = L.latLngBounds(curvePoints);
+            map.fitBounds(bounds, { padding: [55, 55], maxZoom: 7, animate: true, duration: 0.8 });
+
+            routeStatusPill.style.display = 'block';
+            routeStatusText.textContent = `${orgCode} → ${dstCode} (${dist} km)`;
+        } else {
+            routeStatusPill.style.display = 'none';
+            infoTime.textContent = '--';
+            flightDurationEst.textContent = '-- hrs';
+        }
+    }
+
+    originSel.addEventListener('change', () => {
+        updateFlightRoute();
+        validateField('origin');
+        // Only validate destination if user has actually chosen one!
+        if (destSel.value) {
+            validateField('destination');
+        } else {
+            destSel.classList.remove('is-invalid');
+            const errDst = document.getElementById('err-destination');
+            if (errDst) errDst.textContent = '';
+        }
+    });
+
+    destSel.addEventListener('change', () => {
+        updateFlightRoute();
+        validateField('destination');
+    });
+
+    // Reset Map View button
+    document.getElementById('resetMapBtn').addEventListener('click', () => {
+        map.setView([21.8, 79.5], 5);
+    });
+
+    // ── Real-Time Field Validation ───────────────────────────────────────────
+    const fields = ['airline', 'origin', 'destination', 'month', 'day_of_week', 'dep_hour', 'distance'];
+
+    fields.forEach(field => {
+        const el = document.getElementById(field);
+        if (el) {
+            el.addEventListener('change', () => validateField(field));
+            el.addEventListener('input', () => validateField(field));
+        }
+    });
+
+    function validateField(fieldName, checkEmpty = true) {
+        const el = document.getElementById(fieldName);
+        const errEl = document.getElementById('err-' + fieldName);
+        if (!el || !errEl) return true;
+
+        let error = '';
+        const val = el.value.trim();
+
+        if (!val) {
+            if (checkEmpty) {
+                error = 'Please fill out this field';
+            } else {
+                el.classList.remove('is-invalid', 'is-valid');
+                errEl.textContent = '';
+                return true;
+            }
+        } else if (fieldName === 'destination' && originSel.value && val === originSel.value) {
+            error = '⚠️ Destination must be different from origin airport';
+        } else if (fieldName === 'distance') {
+            const num = parseInt(val);
+            if (isNaN(num) || num < 50 || num > 5000) {
+                error = 'Distance must be between 50 and 5000 km';
+            }
+        }
+
+        if (error) {
+            el.classList.add('is-invalid');
+            el.classList.remove('is-valid');
+            errEl.textContent = error;
+            return false;
+        } else {
+            el.classList.remove('is-invalid');
+            el.classList.add('is-valid');
+            errEl.textContent = '';
+            return true;
+        }
+    }
+
+    function validateAll() {
+        let allValid = true;
+        fields.forEach(field => {
+            if (!validateField(field, true)) allValid = false;
+        });
+        return allValid;
+    }
+
+    // ── Form Submission with Minimal, Sleek Loading Animation ───────────────
+    let isSubmitting = false;
+
+    form.addEventListener('submit', function(e) {
+        if (!validateAll()) {
+            e.preventDefault();
+            const firstError = document.querySelector('.is-invalid');
+            if (firstError) firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+
+        if (isSubmitting) return; // prevent duplicate clicks
+        e.preventDefault();
+        isSubmitting = true;
+
+        btnText.style.display = 'none';
+        btnSpinner.style.display = 'inline';
+        submitBtn.disabled = true;
+
+        // Populate route details into minimal overlay
+        const airlineVal = document.getElementById('airline').value || 'Flight';
+        const orgVal = originSel.value || 'Origin';
+        const dstVal = destSel.value || 'Dest';
+        const loadingFlightRoute = document.getElementById('loadingFlightRoute');
+        const loadingProgressBar = document.getElementById('loadingProgressBar');
+
+        if (loadingFlightRoute) {
+            loadingFlightRoute.textContent = `${airlineVal}: ${orgVal} ➔ ${dstVal}`;
+        }
+
+        // Show Minimal Aviation Overlay
+        if (loadingOverlay) {
+            loadingOverlay.style.display = 'flex';
+        }
+
+        // Fast & minimal animation: fill in 400ms and submit immediately
+        setTimeout(() => {
+            if (loadingProgressBar) loadingProgressBar.style.width = '100%';
+        }, 50);
+
+        setTimeout(() => {
+            form.submit();
+        }, 450);
+    });
+
+    // Initial route check
+    updateFlightRoute();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}Prediction History — FlightDelay AI{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="fw-bold mb-0">📋 Prediction History</h2>
+                <small class="text-muted">Interactive log of all domestic flight delay risk and duration forecasts</small>
+            </div>
+            <div>
+                <span class="badge bg-primary fs-6 me-2">{{ history|length }} prediction{{ 's' if history|length != 1 }}</span>
+                {% if history|length > 0 %}
+                <form action="/history/clear" method="POST" class="d-inline"
+                      onsubmit="return confirm('Clear all prediction history?')">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                        <i class="bi bi-trash"></i> Clear All
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if history|length == 0 %}
+        <!-- Empty State -->
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <div style="font-size: 4rem;">🛫</div>
+                <h4 class="text-muted mt-3">No predictions recorded yet</h4>
+                <p class="text-muted">Run a flight delay forecast on the home page to inspect live risk evaluations here.</p>
+                <a href="/" class="btn btn-predict px-5 mt-2">Make a Flight Prediction</a>
+            </div>
+        </div>
+        {% else %}
+
+        <!-- Summary Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body text-center">
+                        <h3 class="fw-bold text-primary">{{ history|length }}</h3>
+                        <p class="text-muted mb-0">Total Predictions</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body text-center">
+                        {% set delayed_count = history|selectattr('prediction', 'equalto', 'Delayed')|list|length %}
+                        <h3 class="fw-bold text-danger">{{ delayed_count }}</h3>
+                        <p class="text-muted mb-0">Predicted Delayed</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body text-center">
+                        {% set ontime_count = history|selectattr('prediction', 'equalto', 'On-Time')|list|length %}
+                        <h3 class="fw-bold text-success">{{ ontime_count }}</h3>
+                        <p class="text-muted mb-0">Predicted On-Time</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Table -->
+        <div class="card shadow-sm">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>#</th>
+                                <th>Timestamp</th>
+                                <th>Airline</th>
+                                <th>Route</th>
+                                <th>Departure</th>
+                                <th>Prediction</th>
+                                <th>Est. Delay</th>
+                                <th>Probability Confidence</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in history %}
+                            <tr class="{% if entry.prediction == 'Delayed' %}table-danger{% else %}table-success{% endif %}"
+                                style="--bs-table-bg-type: {% if entry.prediction == 'Delayed' %}rgba(220, 53, 69, 0.05){% else %}rgba(40, 167, 69, 0.05){% endif %};">
+                                <td class="fw-semibold">{{ entry.id }}</td>
+                                <td class="small text-muted">{{ entry.timestamp }}</td>
+                                <td>
+                                    <strong>{{ entry.airline }}</strong>
+                                </td>
+                                <td>
+                                    <span class="fw-semibold">{{ entry.origin }}</span>
+                                    <span class="text-muted mx-1">→</span>
+                                    <span class="fw-semibold">{{ entry.destination }}</span>
+                                    <small class="text-muted d-block">{{ entry.distance }} km</small>
+                                </td>
+                                <td>
+                                    <div>{{ entry.dep_hour }}</div>
+                                    <small class="text-muted">{{ entry.month }}, {{ entry.day }}</small>
+                                </td>
+                                <td>
+                                    {% if entry.prediction == 'Delayed' %}
+                                    <span class="badge bg-danger px-2 py-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Delayed</span>
+                                    {% else %}
+                                    <span class="badge bg-success px-2 py-1"><i class="bi bi-check-circle-fill me-1"></i>On-Time</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if entry.prediction == 'Delayed' %}
+                                    <span class="fw-bold text-danger">+{{ entry.delay_readable }}</span>
+                                    <small class="text-muted d-block">({{ entry.delay_minutes }}m / {{ entry.delay_hours }}h)</small>
+                                    {% else %}
+                                    <span class="fw-bold text-success">< 15 mins</span>
+                                    <small class="text-muted d-block">(~{{ entry.delay_minutes }}m buffer)</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="progress" style="height: 18px; min-width: 120px; border-radius: 9px;">
+                                        <div class="progress-bar bg-success" style="width: {{ entry.ontime_prob }}%"
+                                             title="On-Time: {{ entry.ontime_prob }}%"></div>
+                                        <div class="progress-bar bg-danger" style="width: {{ entry.delay_prob }}%"
+                                             title="Delayed: {{ entry.delay_prob }}%"></div>
+                                    </div>
+                                    <small class="text-muted">
+                                        {% if entry.prediction == 'Delayed' %}
+                                        <span class="text-danger fw-semibold">{{ entry.delay_prob }}% Delay Risk</span>
+                                        {% else %}
+                                        <span class="text-success fw-semibold">{{ entry.ontime_prob }}% On-Time</span>
+                                        {% endif %}
+                                    </small>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-4">
+            <a href="/" class="btn btn-predict px-5">
+                <i class="bi bi-airplane me-1"></i> Make Another Flight Prediction
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

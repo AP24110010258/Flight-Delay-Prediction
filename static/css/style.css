@@ -1,0 +1,489 @@
+/* ── FlightDelay AI — Modern Aviation Design System ──────────────────────── */
+
+:root {
+    --navy: #0f1b40;
+    --navy-light: #1c2a5e;
+    --navy-card: #15224d;
+    --sky: #2563eb;
+    --sky-light: #60a5fa;
+    --sky-soft: #eff6ff;
+    --teal: #0d9488;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+    --dark: #0f172a;
+    --light-bg: #f8fafc;
+    --card-border: rgba(226, 232, 240, 0.8);
+}
+
+body {
+    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--light-bg);
+    color: #1e293b;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main { flex: 1; }
+
+.fs-xs { font-size: 0.72rem; }
+.text-sky { color: #38bdf8 !important; }
+.text-navy { color: var(--navy) !important; }
+.bg-sky-subtle { background-color: rgba(56, 189, 248, 0.15) !important; }
+
+/* ── Navbar ─────────────────────────────────────────────────────────────── */
+.nav-custom {
+    background: linear-gradient(135deg, #0a1128 0%, #101f42 100%);
+    padding: 0.85rem 0;
+    box-shadow: 0 4px 20px rgba(10, 17, 40, 0.25);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.brand-icon {
+    font-size: 1.6rem;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+}
+
+.nav-custom .nav-link {
+    color: rgba(255, 255, 255, 0.8);
+    font-weight: 500;
+    font-size: 0.93rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.nav-custom .nav-link:hover,
+.nav-custom .nav-link.active {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+/* ── Hero Section ───────────────────────────────────────────────────────── */
+.hero-section {
+    background: linear-gradient(135deg, #0b1536 0%, #1d3570 50%, #2563eb 100%);
+    padding: 3.8rem 0 3.2rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(circle at 80% 20%, rgba(96, 165, 250, 0.25) 0%, transparent 50%);
+    pointer-events: none;
+}
+
+.hero-section::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 50px;
+    background: linear-gradient(to bottom, transparent, var(--light-bg));
+}
+
+/* ── Form Card ──────────────────────────────────────────────────────────── */
+.form-card {
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    background: #ffffff;
+    box-shadow: 0 12px 35px rgba(15, 27, 64, 0.08);
+    position: relative;
+    z-index: 2;
+}
+
+.form-card .form-select,
+.form-card .form-control {
+    border-radius: 12px;
+    padding: 0.65rem 1rem;
+    border: 1.5px solid #cbd5e1;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+}
+
+.form-card .form-select:focus,
+.form-card .form-control:focus {
+    border-color: var(--sky);
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+}
+
+/* Validation styles */
+.form-select.is-valid,
+.form-control.is-valid {
+    border-color: var(--emerald);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+}
+
+.form-select.is-invalid,
+.form-control.is-invalid {
+    border-color: var(--rose);
+    box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.15);
+    animation: shake 0.35s ease-out;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    50% { transform: translateX(5px); }
+    75% { transform: translateX(-3px); }
+}
+
+.invalid-feedback {
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+/* ── Predict Button ─────────────────────────────────────────────────────── */
+.btn-predict {
+    background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 50%, #38bdf8 100%);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-weight: 600;
+    font-size: 1.05rem;
+    padding: 0.85rem 2.5rem;
+    box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+    transition: all 0.25s ease;
+}
+
+.btn-predict:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(37, 99, 235, 0.45);
+    color: white;
+}
+
+.btn-predict:disabled {
+    opacity: 0.75;
+    transform: none;
+    cursor: not-allowed;
+}
+
+/* ── Leaflet Real Map Styling ───────────────────────────────────────────── */
+.map-frame {
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid #e2e8f0;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+    position: relative;
+    background: #e2e8f0;
+}
+
+#flightRouteMap, #flightMap, #resultFlightMap {
+    width: 100% !important;
+    height: 520px !important;
+    min-height: 480px;
+    border-radius: 16px;
+    z-index: 1;
+    background-color: #e2e8f0;
+}
+
+/* Custom Marker Pins on Map */
+.custom-airport-pin {
+    background: transparent;
+    border: none;
+}
+
+.pin-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    border: 2px solid #ffffff;
+    cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pin-badge:hover {
+    transform: scale(1.18);
+    z-index: 9999 !important;
+}
+
+.pin-default {
+    background: #1e293b;
+    color: #ffffff;
+}
+
+.pin-origin {
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    color: #ffffff;
+    border-color: #ecfdf5;
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.35), 0 4px 12px rgba(0,0,0,0.3);
+    animation: pulseOrigin 1.8s infinite;
+}
+
+.pin-dest {
+    background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
+    color: #ffffff;
+    border-color: #fff1f2;
+    box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.35), 0 4px 12px rgba(0,0,0,0.3);
+    animation: pulseDest 1.8s infinite;
+}
+
+@keyframes pulseOrigin {
+    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6), 0 4px 12px rgba(0,0,0,0.3); }
+    70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0), 0 4px 12px rgba(0,0,0,0.3); }
+    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0), 0 4px 12px rgba(0,0,0,0.3); }
+}
+
+@keyframes pulseDest {
+    0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.6), 0 4px 12px rgba(0,0,0,0.3); }
+    70% { box-shadow: 0 0 0 10px rgba(244, 63, 94, 0), 0 4px 12px rgba(0,0,0,0.3); }
+    100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0), 0 4px 12px rgba(0,0,0,0.3); }
+}
+
+/* Floating Map Overlay Badge */
+.map-route-badge {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 400;
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    max-width: 320px;
+}
+
+.map-legend-bar {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    z-index: 400;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(8px);
+    padding: 6px 14px;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+}
+
+/* ── Result Card ────────────────────────────────────────────────────────── */
+.result-card {
+    border-radius: 20px;
+    border-width: 2px;
+    background: #ffffff;
+}
+
+.result-icon {
+    font-size: 4.5rem;
+    line-height: 1;
+}
+
+.fade-in {
+    animation: fadeSlide 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Minimal Aviation Prediction Loading Overlay ───────────────────────────── */
+.loading-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(6px);
+    z-index: 99999;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    animation: overlayFadeIn 0.2s ease-out;
+}
+
+@keyframes overlayFadeIn {
+    from { opacity: 0; transform: scale(0.97); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.minimal-loading-card {
+    background: #0f172a;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 18px;
+    padding: 1.5rem 2.2rem;
+    text-align: center;
+    color: #ffffff;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    min-width: 280px;
+    max-width: 340px;
+}
+
+.minimal-plane-spinner {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 0.8rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.minimal-spinner-circle {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    border: 3px solid rgba(56, 189, 248, 0.15);
+    border-top-color: #38bdf8;
+    border-radius: 50%;
+    animation: spinCircle 0.75s linear infinite;
+}
+
+@keyframes spinCircle {
+    to { transform: rotate(360deg); }
+}
+
+.minimal-plane-icon {
+    font-size: 1.25rem;
+    display: inline-block;
+    animation: pulsePlaneSmall 0.9s ease-in-out infinite;
+}
+
+@keyframes pulsePlaneSmall {
+    0%, 100% { transform: scale(0.9); }
+    50% { transform: scale(1.1); }
+}
+
+.minimal-progress {
+    height: 4px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 0.8rem;
+}
+
+.minimal-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #2563eb);
+    border-radius: 4px;
+    transition: width 0.35s ease-out;
+}
+
+/* ── Modern Dashboard Elements ─────────────────────────────────────────── */
+.stat-card {
+    background: #ffffff;
+    border-radius: 16px;
+    border: 1px solid var(--card-border);
+    padding: 1.5rem;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 5px; height: 100%;
+    background: var(--sky);
+}
+
+.stat-card.stat-accent-green::before { background: var(--emerald); }
+.stat-card.stat-accent-amber::before { background: var(--amber); }
+.stat-card.stat-accent-purple::before { background: #8b5cf6; }
+
+.stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.card-dashboard {
+    background: #ffffff;
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.card-dashboard .card-header {
+    background: #ffffff;
+    border-bottom: 1px solid #f1f5f9;
+    padding: 1.2rem 1.5rem;
+    border-radius: 16px 16px 0 0;
+}
+
+/* Custom Table Styles */
+.table-modern {
+    margin-bottom: 0;
+}
+
+.table-modern thead th {
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1.5px solid #e2e8f0;
+    padding: 0.85rem 1rem;
+}
+
+.table-modern tbody td {
+    padding: 0.95rem 1rem;
+    vertical-align: middle;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+/* Confusion Matrix Box */
+.cm-cell {
+    padding: 1.2rem;
+    border-radius: 12px;
+    text-align: center;
+    transition: transform 0.2s ease;
+}
+
+.cm-cell:hover {
+    transform: scale(1.03);
+}
+
+.cm-tn {
+    background: #ecfdf5;
+    border: 2px solid #a7f3d0;
+    color: #065f46;
+}
+
+.cm-tp {
+    background: #eff6ff;
+    border: 2px solid #bfdbfe;
+    color: #1e40af;
+}
+
+.cm-fp {
+    background: #fff7ed;
+    border: 2px solid #fed7aa;
+    color: #9a3412;
+}
+
+.cm-fn {
+    background: #fef2f2;
+    border: 2px solid #fecaca;
+    color: #991b1b;
+}
+
+/* ── Footer ─────────────────────────────────────────────────────────────── */
+.footer-custom {
+    background: #0a1128;
+    color: #94a3b8;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}

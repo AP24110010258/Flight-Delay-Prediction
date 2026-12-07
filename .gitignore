@@ -1,0 +1,37 @@
+# Python cache & environment
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# Scratch, presentation, resume, and report files
+scratch/
+create_presentation.py
+generate_unique_presentation.py
+*.pptx
+*.pdf
+*.tex
+*.sty
+*.cls
+*.bib
+Annexure/
+Chapter1/
+Chapter2/
+Chapter3/
+Chapter4/
+Chapter5/
+Chapter6/
+Chapter7/
+Conclusion/
+Future Scope/
+HeadTail/
+Reference/
+Symbol/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
